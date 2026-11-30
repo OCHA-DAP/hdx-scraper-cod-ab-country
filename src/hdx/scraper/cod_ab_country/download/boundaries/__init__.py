@@ -3,9 +3,19 @@
 import logging
 from pathlib import Path
 
-from tenacity import retry, stop_after_attempt, wait_fixed
+from tenacity import (
+    retry,
+    retry_if_not_exception_type,
+    stop_after_attempt,
+    wait_fixed,
+)
 
-from hdx.scraper.cod_ab_country.arcgis import client_get, is_recently_updated
+from hdx.scraper.cod_ab_country.arcgis import (
+    ServiceNotFoundError,
+    client_get,
+    is_recently_updated,
+    is_service_missing,
+)
 from hdx.scraper.cod_ab_country.config import ARCGIS_SERVICE_URL, ATTEMPT, WAIT
 
 from .download import download_feature
@@ -13,7 +23,11 @@ from .download import download_feature
 logger = logging.getLogger(__name__)
 
 
-@retry(stop=stop_after_attempt(ATTEMPT), wait=wait_fixed(WAIT))
+@retry(
+    stop=stop_after_attempt(ATTEMPT),
+    wait=wait_fixed(WAIT),
+    retry=retry_if_not_exception_type(ServiceNotFoundError),
+)
 def download_boundaries(
     data_dir: Path,
     token: str,
@@ -25,6 +39,9 @@ def download_boundaries(
     params = {"f": "json", "token": token}
     url = f"{ARCGIS_SERVICE_URL}/cod_ab_{iso3.lower()}_{version}/FeatureServer"
     response_layers = client_get(url, params).json()
+    if is_service_missing(response_layers):
+        msg = f"No ArcGIS service for {iso3} {version}"
+        raise ServiceNotFoundError(msg)
     if "layers" not in response_layers:
         msg = f"No layers found in ArcGIS response for {iso3} {version}"
         raise ValueError(msg)
@@ -38,7 +55,7 @@ def download_boundaries(
         )
         if not any_modified:
             logger.info(
-                "Skipping %s %s: no layers modified in the last 1.5 days", iso3, version
+                "Skipping %s %s: no layers modified in the last 3 days", iso3, version
             )
             return
     for layer in feature_layers:

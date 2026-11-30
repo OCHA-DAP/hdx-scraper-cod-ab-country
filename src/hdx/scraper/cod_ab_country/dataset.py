@@ -22,6 +22,40 @@ FORMAT_TYPES = [
     ("xlsx", "XLSX"),
 ]
 
+_COMPARED_FIELDS = [
+    "title",
+    "dataset_date",
+    "data_update_frequency",
+    "dataset_source",
+    "owner_org",
+    "methodology",
+    "methodology_other",
+    "caveats",
+    "notes",
+    "cod_level",
+    "license_id",
+    "subnational",
+]
+
+
+def _normalize(value: object) -> str | None:
+    """Treat empty values as equal and compare everything else as text."""
+    if value is None or value == "":
+        return None
+    return str(value).strip()
+
+
+def metadata_differs(local: Dataset, remote: Dataset) -> bool:
+    """Return True if HDX lacks any metadata value this pipeline sets."""
+    for field in _COMPARED_FIELDS:
+        if _normalize(local.get(field)) != _normalize(remote.get(field)):
+            return True
+    local_groups = {g["name"] for g in local.get("groups", [])}
+    remote_groups = {g["name"] for g in remote.get("groups", [])}
+    local_tags = {t["name"] for t in local.get("tags", [])}
+    remote_tags = {t["name"] for t in remote.get("tags", [])}
+    return local_groups != remote_groups or not local_tags <= remote_tags
+
 
 def _initialize_dataset(iso3: str) -> Dataset | None:
     """Initialize a dataset."""

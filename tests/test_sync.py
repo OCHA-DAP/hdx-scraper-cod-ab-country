@@ -37,6 +37,7 @@ class TestIsServiceMissing:
         assert not is_service_missing({"error": {"code": 500}})
 
 
+@pytest.mark.usefixtures("configuration")
 class TestMetadataDiffers:
     """Tests for metadata_differs."""
 
@@ -123,7 +124,21 @@ class TestCountryIsolation:
                 return_value=[("AFG", "v01"), ("BFA", "v01")],
             ),
             patch.object(pipeline, "_create_country_dataset", side_effect=create),
-            pytest.raises(RuntimeError, match="AFG"),
+            pytest.raises(RuntimeError, match="AFG v01"),
         ):
             pipeline.main()
         assert calls == ["AFG", "BFA"]
+
+
+class TestNotOnHdx:
+    """Tests for a country missing from HDX with nothing downloaded."""
+
+    def test_skipped_without_create(self, tmp_path: Path) -> None:
+        with (
+            patch.object(pipeline.Dataset, "read_from_hdx", return_value=None),
+            patch.object(pipeline, "download_boundaries"),
+            patch.object(pipeline, "get_metadata", return_value={}),
+            patch.object(pipeline, "generate_dataset") as generate,
+        ):
+            pipeline._create_country_dataset({}, tmp_path, "t", "AFG", "v01")
+        generate.assert_not_called()

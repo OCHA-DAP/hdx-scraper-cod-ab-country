@@ -55,7 +55,7 @@ def download_boundaries(
         )
         if not any_modified:
             logger.info(
-                "Skipping %s %s: no layers modified in the last 1.5 days", iso3, version
+                "Skipping %s %s: no layers modified in the last 3 days", iso3, version
             )
             return
     for layer in feature_layers:

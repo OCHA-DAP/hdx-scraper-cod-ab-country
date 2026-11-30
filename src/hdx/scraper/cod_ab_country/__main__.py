@@ -49,7 +49,6 @@ def _create_country_dataset(  # noqa: C901, PLR0912, PLR0913
     iso3_dir = data_dir / "boundaries" / iso3.lower()
     rmtree(iso3_dir, ignore_errors=True)
     iso3_dir.mkdir(parents=True)
-    remote = Dataset.read_from_hdx(f"cod-ab-{iso3.lower()}")
     try:
         download_boundaries(iso3_dir, token, iso3, version, force=force_download)
     except ServiceNotFoundError:
@@ -63,10 +62,14 @@ def _create_country_dataset(  # noqa: C901, PLR0912, PLR0913
         formats.main(iso3_dir, iso3)
     metadata = get_metadata(data_dir, iso3, version)
     if not has_downloads:
+        remote = Dataset.read_from_hdx(f"cod-ab-{iso3.lower()}")
+        if remote is None:
+            logger.warning("%s %s: not on HDX and nothing downloaded", iso3, version)
+            return
         dataset = generate_dataset(iso3_dir, iso3, metadata, with_resources=False)
         if dataset:
             dataset.update_from_yaml(path=str(cwd / "config/hdx_dataset_static.yaml"))
-            if remote and not (metadata_only or metadata_differs(dataset, remote)):
+            if not (metadata_only or metadata_differs(dataset, remote)):
                 logger.info("%s %s: HDX metadata is up to date", iso3, version)
             elif test:
                 logger.info("Test mode: skipping HDX upload for %s", iso3)
@@ -148,7 +151,7 @@ def main(  # noqa: PLR0913
                 )
             except Exception:
                 logger.exception("%s %s failed", iso3, version)
-                failed.append(iso3)
+                failed.append(f"{iso3} {version}")
         if not test and not (save or use_saved):
             rmtree(data_dir)
     if failed:

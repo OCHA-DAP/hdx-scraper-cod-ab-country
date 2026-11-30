@@ -152,7 +152,7 @@ def parse_metadata_datetimes(
 
 
 def is_recently_updated(url: str, params: dict, service_url: str) -> bool:
-    """Return True if any metadata datetime is within the last 1.5 days."""
+    """Return True if any metadata datetime is within the last _CUTOFF_DAYS."""
     cutoff_utc = datetime.now(UTC) - timedelta(days=_CUTOFF_DAYS)
     return any(
         dt > cutoff_utc for dt in parse_metadata_datetimes(url, params, service_url)

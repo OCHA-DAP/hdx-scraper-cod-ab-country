@@ -23,6 +23,17 @@ from .config import (
 
 logger = logging.getLogger(__name__)
 
+
+class ServiceNotFoundError(Exception):
+    """ArcGIS has no service the pipeline account can read at this URL."""
+
+
+def is_service_missing(response: dict) -> bool:
+    """Return True for ArcGIS's "no permission" error, also sent for absent services."""
+    error = response.get("error") or {}
+    return error.get("code") == 403 and error.get("subcode") == 2  # noqa: PLR2004
+
+
 _DATE_LEN = 8
 _CUTOFF_DAYS = 3
 _DATE_TIME_PAIRS = [

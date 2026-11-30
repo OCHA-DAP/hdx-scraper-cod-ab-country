@@ -5,19 +5,23 @@ from pathlib import Path
 from shutil import rmtree
 
 from hdx.api.configuration import Configuration
+from hdx.data.dataset import Dataset
 from hdx.facades.infer_arguments import facade
 from hdx.utilities.path import wheretostart_tempdir_batch
 from tqdm import tqdm
 
-from .arcgis import generate_token, get_layer_list, get_metadata, is_recently_updated
+from .arcgis import ServiceNotFoundError, generate_token, get_layer_list, get_metadata
 from .config import (
-    ARCGIS_METADATA_SERVICE_URL,
-    ARCGIS_METADATA_URL,
     TEMP_DIR,
     iso3_exclude_cfg,
     iso3_include_cfg,
 )
-from .dataset import FORMAT_TYPES, add_boundary_resource, generate_dataset
+from .dataset import (
+    FORMAT_TYPES,
+    add_boundary_resource,
+    generate_dataset,
+    metadata_differs,
+)
 from .download.boundaries import download_boundaries
 from .download.metadata import download_metadata
 from .geodata import formats
@@ -38,19 +42,23 @@ def _create_country_dataset(  # noqa: C901, PLR0912, PLR0913
     version: str,
     force_download: bool = False,  # noqa: FBT001, FBT002
     force_upload: bool = False,  # noqa: FBT001, FBT002
-    global_metadata_updated: bool = False,  # noqa: FBT001, FBT002
+    metadata_only: bool = False,  # noqa: FBT001, FBT002
     test: bool = False,  # noqa: FBT001, FBT002
 ) -> None:
     """Create a dataset for a country."""
     iso3_dir = data_dir / "boundaries" / iso3.lower()
     rmtree(iso3_dir, ignore_errors=True)
     iso3_dir.mkdir(parents=True)
-    download_boundaries(iso3_dir, token, iso3, version, force=force_download)
+    remote = Dataset.read_from_hdx(f"cod-ab-{iso3.lower()}")
+    try:
+        download_boundaries(iso3_dir, token, iso3, version, force=force_download)
+    except ServiceNotFoundError:
+        logger.warning("%s %s: no ArcGIS service, skipped", iso3, version)
+        rmtree(iso3_dir)
+        return
     has_downloads = any(iso3_dir.glob("*.parquet"))
     if not has_downloads:
         rmtree(iso3_dir)
-        if not (force_download or global_metadata_updated):
-            return
     else:
         formats.main(iso3_dir, iso3)
     metadata = get_metadata(data_dir, iso3, version)
@@ -58,7 +66,9 @@ def _create_country_dataset(  # noqa: C901, PLR0912, PLR0913
         dataset = generate_dataset(iso3_dir, iso3, metadata, with_resources=False)
         if dataset:
             dataset.update_from_yaml(path=str(cwd / "config/hdx_dataset_static.yaml"))
-            if test:
+            if remote and not (metadata_only or metadata_differs(dataset, remote)):
+                logger.info("%s %s: HDX metadata is up to date", iso3, version)
+            elif test:
                 logger.info("Test mode: skipping HDX upload for %s", iso3)
             else:
                 dataset.create_in_hdx(
@@ -119,27 +129,31 @@ def main(  # noqa: PLR0913
         data_dir.mkdir(parents=True, exist_ok=True)
         token = generate_token()
         download_metadata(data_dir, token)
-        params = {"f": "json", "token": token}
-        global_metadata_updated = metadata_only or is_recently_updated(
-            ARCGIS_METADATA_URL, params, ARCGIS_METADATA_SERVICE_URL
-        )
         layer_list = get_layer_list(data_dir)
+        failed = []
         pbar = tqdm(layer_list)
         for iso3, version in pbar:
             pbar.set_postfix_str(iso3)
-            _create_country_dataset(
-                info,
-                data_dir,
-                token,
-                iso3,
-                version,
-                force_download=force_download or test,
-                force_upload=force_upload,
-                global_metadata_updated=global_metadata_updated,
-                test=test,
-            )
+            try:
+                _create_country_dataset(
+                    info,
+                    data_dir,
+                    token,
+                    iso3,
+                    version,
+                    force_download=force_download or test,
+                    force_upload=force_upload,
+                    metadata_only=metadata_only,
+                    test=test,
+                )
+            except Exception:
+                logger.exception("%s %s failed", iso3, version)
+                failed.append(iso3)
         if not test and not (save or use_saved):
             rmtree(data_dir)
+    if failed:
+        msg = f"Failed countries: {', '.join(failed)}"
+        raise RuntimeError(msg)
 
 
 if __name__ == "__main__":

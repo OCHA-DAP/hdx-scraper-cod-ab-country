@@ -25,6 +25,7 @@ from .dataset import (
 from .download.boundaries import download_boundaries
 from .download.metadata import download_metadata
 from .geodata import formats
+from .local_catalog import extract_boundaries, load_metadata
 
 cwd = Path(__file__).parent
 logger = logging.getLogger(__name__)
@@ -44,13 +45,17 @@ def _create_country_dataset(  # noqa: C901, PLR0912, PLR0913
     force_upload: bool = False,  # noqa: FBT001, FBT002
     metadata_only: bool = False,  # noqa: FBT001, FBT002
     test: bool = False,  # noqa: FBT001, FBT002
+    catalog_dir: Path | None = None,
 ) -> None:
     """Create a dataset for a country."""
     iso3_dir = data_dir / "boundaries" / iso3.lower()
     rmtree(iso3_dir, ignore_errors=True)
     iso3_dir.mkdir(parents=True)
     try:
-        download_boundaries(iso3_dir, token, iso3, version, force=force_download)
+        if catalog_dir:
+            extract_boundaries(catalog_dir, iso3_dir, iso3)
+        else:
+            download_boundaries(iso3_dir, token, iso3, version, force=force_download)
     except ServiceNotFoundError:
         logger.warning("%s %s: no ArcGIS service, skipped", iso3, version)
         rmtree(iso3_dir)
@@ -113,6 +118,7 @@ def main(  # noqa: PLR0913
     force_upload: bool = False,  # noqa: FBT001, FBT002
     metadata_only: bool = False,  # noqa: FBT001, FBT002
     test: bool = False,  # noqa: FBT001, FBT002
+    local_catalog: str = "",
 ) -> None:
     """Generate datasets and create them in HDX."""
     Configuration.read()
@@ -130,8 +136,13 @@ def main(  # noqa: PLR0913
         temp_dir = info["folder"]
         data_dir = Path(_SAVED_DATA_DIR if save or use_saved else temp_dir)
         data_dir.mkdir(parents=True, exist_ok=True)
-        token = generate_token()
-        download_metadata(data_dir, token)
+        catalog_dir = Path(local_catalog) if local_catalog else None
+        if catalog_dir:
+            token = ""
+            load_metadata(catalog_dir, data_dir)
+        else:
+            token = generate_token()
+            download_metadata(data_dir, token)
         layer_list = get_layer_list(data_dir)
         failed = []
         pbar = tqdm(layer_list)
@@ -148,6 +159,7 @@ def main(  # noqa: PLR0913
                     force_upload=force_upload,
                     metadata_only=metadata_only,
                     test=test,
+                    catalog_dir=catalog_dir,
                 )
             except Exception:
                 logger.exception("%s %s failed", iso3, version)

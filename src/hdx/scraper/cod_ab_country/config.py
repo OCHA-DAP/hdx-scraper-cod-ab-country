@@ -47,8 +47,6 @@ WAIT = int(getenv("WAIT", "10"))
 TIMEOUT = int(getenv("TIMEOUT", "60"))
 EXPIRATION = int(getenv("EXPIRATION", "1440"))  # minutes (1 day)
 
-ISO3_EXCLUDE_DEFAULTS = "COL,ECU"
-
 admin_level_full_overrides = {
     "QAT": 3,
 }
@@ -59,9 +57,7 @@ iso3_include_cfg = [
     x.strip() for x in getenv("ISO3_INCLUDE", "").upper().split(",") if x.strip()
 ]
 iso3_exclude_cfg = [
-    x.strip()
-    for x in getenv("ISO3_EXCLUDE", ISO3_EXCLUDE_DEFAULTS).upper().split(",")
-    if x.strip()
+    x.strip() for x in getenv("ISO3_EXCLUDE", "").upper().split(",") if x.strip()
 ]
 
 _gdal_ver = _gdal_version()

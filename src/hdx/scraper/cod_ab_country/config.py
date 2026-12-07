@@ -47,10 +47,6 @@ WAIT = int(getenv("WAIT", "10"))
 TIMEOUT = int(getenv("TIMEOUT", "60"))
 EXPIRATION = int(getenv("EXPIRATION", "1440"))  # minutes (1 day)
 
-admin_level_full_overrides = {
-    "QAT": 3,
-}
-
 TEMP_DIR = getenv("TEMP_DIR", ".")
 
 iso3_include_cfg = [

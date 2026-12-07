@@ -3,7 +3,7 @@
 from json import loads
 from pathlib import Path
 from shutil import copyfile
-from subprocess import run
+from subprocess import PIPE, run
 
 from .download.metadata.process import refactor
 
@@ -23,7 +23,7 @@ def extract_boundaries(catalog_dir: Path, iso3_dir: Path, iso3: str) -> None:
     info = run(
         ["gdal", "vector", "info", "--format=json", "--summary", gdb],
         check=True,
-        capture_output=True,
+        stdout=PIPE,
     )
     for layer in loads(info.stdout)["layers"]:
         run(

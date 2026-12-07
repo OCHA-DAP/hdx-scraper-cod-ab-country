@@ -79,7 +79,7 @@ def _add_metadata(iso3: str, metadata: dict, dataset: Dataset) -> Dataset | None
         dataset_time_start.isoformat(),
         dataset_time_end.isoformat(),
     )
-    dataset["data_update_frequency"] = metadata["update_frequency"] * 365
+    dataset["data_update_frequency"] = int(metadata["update_frequency"]) * 365
     dataset.add_country_location(iso3)
     dataset["dataset_source"] = metadata["source"]
     org = Organization.autocomplete(OCHA_ORG_NAME)

@@ -37,6 +37,12 @@ Execute the pipeline with:
     python run.py
 ```
 
+To publish from a local catalog folder without ArcGIS, pass its path. The folder holds `cod_ab_<iso3>.gdb.zip` files and `COD_Global_Metadata.parquet`. Disable the scheduled ArcGIS run first. Otherwise its next run overwrites these datasets.
+
+```shell
+    python run.py --local-catalog ../cod-app/catalog/arcgis
+```
+
 ## Configuration
 
 ### Environment Variables

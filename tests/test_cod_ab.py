@@ -55,7 +55,7 @@ class TestCODAB:
                 "date_reviewed": date(2024, 3, 1),
                 "date_updated": date(2024, 2, 15),
                 "date_source": date(2020, 11, 1),
-                "update_frequency": 1,
+                "update_frequency": 1.0,
                 "source": "Agency for Technical Cooperation and Development (ACTED)",
                 "contributor": "OCHA Central African Republic",
                 "methodology_dataset": "Prepared by UN-OCHA",
@@ -91,7 +91,7 @@ class TestCODAB:
                 dataset["dataset_date"]
                 == "[2020-12-01T00:00:00 TO 2024-03-01T23:59:59]"
             )
-            assert dataset["data_update_frequency"] == 365
+            assert str(dataset["data_update_frequency"]) == "365"
             assert {"name": "caf"} in dataset["groups"]
 
             # Check tags

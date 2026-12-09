@@ -169,6 +169,7 @@ def _get_notes(iso3: str, metadata: dict) -> str:
         lines.extend(
             [
                 f"Contributed by [{org_cfg['title']}](https://data.humdata.org/organization/{org_cfg['name']}).",
+                "",
             ],
         )
     vetting = [

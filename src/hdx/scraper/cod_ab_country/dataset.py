@@ -172,8 +172,6 @@ def _get_notes(iso3: str, metadata: dict) -> str:
             ],
         )
     vetting = [
-        "Quality assured, configured, and published by [OCHA Field Information Services (FIS)](https://data.humdata.org/organization/ocha-fiss) and [HDX](https://data.humdata.org/organization/hdx).",
-        "",
         "Part of the dataset: [Global Subnational Administrative Boundaries](https://data.humdata.org/dataset/cod-ab-global)",
     ]
     lines.extend(vetting)

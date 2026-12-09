@@ -53,7 +53,8 @@ def _create_country_dataset(  # noqa: C901, PLR0912, PLR0913
     iso3_dir.mkdir(parents=True)
     try:
         if catalog_dir:
-            extract_boundaries(catalog_dir, iso3_dir, iso3)
+            if not metadata_only:
+                extract_boundaries(catalog_dir, iso3_dir, iso3)
         else:
             download_boundaries(iso3_dir, token, iso3, version, force=force_download)
     except ServiceNotFoundError:

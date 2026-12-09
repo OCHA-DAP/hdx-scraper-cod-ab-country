@@ -153,7 +153,9 @@ class TestLocalCatalogMetadataOnly:
             patch.object(pipeline.Dataset, "read_from_hdx", return_value=MagicMock()),
             patch.object(pipeline, "extract_boundaries") as extract,
             patch.object(pipeline, "get_metadata", return_value={}),
-            patch.object(pipeline, "generate_dataset", return_value=dataset),
+            patch.object(
+                pipeline, "generate_dataset", return_value=dataset
+            ) as generate,
         ):
             pipeline._create_country_dataset(
                 {"batch": "b"},
@@ -165,4 +167,9 @@ class TestLocalCatalogMetadataOnly:
                 catalog_dir=tmp_path,
             )
         extract.assert_not_called()
+        assert generate.call_args.kwargs["with_resources"] is False
         dataset.create_in_hdx.assert_called_once()
+        assert (
+            dataset.create_in_hdx.call_args.kwargs["remove_additional_resources"]
+            is False
+        )

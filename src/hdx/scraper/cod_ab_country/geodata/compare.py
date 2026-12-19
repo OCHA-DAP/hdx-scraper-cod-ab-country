@@ -63,7 +63,10 @@ def _is_file_same(a: Path, b: Path) -> bool:
     tmp_dir = b.parent
     a = _convert_geodata(a, tmp_dir, "a")
     b = _convert_geodata(b, tmp_dir, "b")
-    _, mismatch, errors = cmpfiles(a, b, dircmp(a, b).common_files, shallow=False)
+    layers = dircmp(a, b)
+    if layers.left_only or layers.right_only:
+        return False
+    _, mismatch, errors = cmpfiles(a, b, layers.common_files, shallow=False)
     return mismatch == [] and errors == []
 
 

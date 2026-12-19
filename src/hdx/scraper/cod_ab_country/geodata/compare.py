@@ -31,8 +31,7 @@ def _download_geodata_from_hdx(
 def _list_layers(input_path: Path) -> list[str]:
     """List layers in a GeoPackage."""
     result = run(
-        # ["gdal", "vector", "info", "--summary", "--format=json", input_path], ADD THIS BACK IN GDAL 3.12  # noqa: E501
-        ["ogrinfo", "-al", "-so", "-json", input_path],
+        ["gdal", "vector", "info", "--summary", "--format=json", input_path],
         check=False,
         stdout=PIPE,
     )

@@ -56,5 +56,5 @@ def download_feature(data_dir: Path, url: str, params: dict, response: dict) -> 
             "-overwrite",
             *["-lco", "COMPRESSION=ZSTD"],
         ],
-        check=False,
+        check=True,
     )

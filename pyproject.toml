@@ -16,7 +16,6 @@ dependencies = [
     "pandas",
     "pyarrow",
     "python-dotenv",
-    "quantulum3[classifier]",
     "tenacity",
     "tqdm",
 ]

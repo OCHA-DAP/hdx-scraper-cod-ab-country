@@ -1,4 +1,4 @@
-FROM public.ecr.aws/unocha/python:3.13-stable
+FROM public.ecr.aws/unocha/python:3.14-stable
 
 WORKDIR /srv
 
@@ -11,6 +11,7 @@ RUN --mount=type=bind,source=pyproject.toml,target=/srv/pyproject.toml \
     --mount=type=bind,source=uv.lock,target=/srv/uv.lock \
     --mount=type=bind,source=src,target=/srv/src,rw \
     --mount=type=bind,source=.git,target=/srv/.git \
+    apk upgrade --no-cache && \
     apk add --no-cache \
         gdal-driver-parquet \
         gdal-tools && \

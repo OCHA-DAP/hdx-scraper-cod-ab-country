@@ -5,6 +5,8 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from hdx.scraper.cod_ab_country.geodata.compare import (
     _convert_geodata,
     _download_geodata_from_hdx,
@@ -120,6 +122,25 @@ class TestIsFileSame:
             side_effect=[dir_a, dir_b],
         ):
             result = _is_file_same(file_a, file_b)
+            assert result is False
+
+    @pytest.mark.parametrize("extra_side", ["a", "b"])
+    def test_returns_false_when_layer_on_one_side(
+        self,
+        tmp_path: Path,
+        extra_side: str,
+    ) -> None:
+        dirs = {side: tmp_path / f"{side}_converted" for side in ("a", "b")}
+        for path in dirs.values():
+            path.mkdir()
+            (path / "layer.geojson").write_bytes(b"identical content")
+        (dirs[extra_side] / "extra.geojson").write_bytes(b"extra content")
+
+        with patch(
+            "hdx.scraper.cod_ab_country.geodata.compare._convert_geodata",
+            side_effect=[dirs["a"], dirs["b"]],
+        ):
+            result = _is_file_same(tmp_path / "a.gdb", tmp_path / "b.gdb")
             assert result is False
 
 

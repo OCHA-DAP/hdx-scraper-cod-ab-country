@@ -1,4 +1,3 @@
-# ruff: noqa: ERA001
 """Feature-layer download from ArcGIS REST API."""
 
 from pathlib import Path
@@ -38,23 +37,13 @@ def download_feature(data_dir: Path, url: str, params: dict, response: dict) -> 
     }
     query_url = f"{url}/query?{urlencode(query)}"
     output_file = data_dir / f"{layer_name}.parquet"
-    # revert to gdal vector set-field-type once GDAL >= 3.12 is available
-    # run(
-    #     [
-    #         *["gdal", "vector", "set-field-type"],
-    #         *["ESRIJSON:" + query_url, output_file],
-    #         *["--src-field-type=DateTime", "--dst-field-type=Date"],
-    #         *gdal_parquet_options,
-    #     ],
-    #     check=False,
-    # )
     run(
         [
-            "ogr2ogr",
-            *[output_file, "ESRIJSON:" + query_url],
-            *["-mapFieldType", "DateTime=Date"],
-            "-overwrite",
-            *["-lco", "COMPRESSION=ZSTD"],
+            *["gdal", "vector", "set-field-type"],
+            *["ESRIJSON:" + query_url, output_file],
+            *["--input-field-type=DateTime", "--output-field-type=Date"],
+            "--overwrite",
+            "--lco=COMPRESSION=ZSTD",
         ],
-        check=False,
+        check=True,
     )

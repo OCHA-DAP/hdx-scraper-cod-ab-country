@@ -3,7 +3,10 @@
 """Tests for formats module."""
 
 from pathlib import Path
+from subprocess import CalledProcessError
 from unittest.mock import patch
+
+import pytest
 
 from hdx.scraper.cod_ab_country.geodata.formats import (
     _get_dst_dataset,
@@ -144,3 +147,9 @@ class TestToMultilayer:
             mock_run.assert_called_once()
             call_args = mock_run.call_args[0][0]
             assert "--lco=ENCODING=UTF-8" in call_args
+
+    def test_raises_when_conversion_fails(self, tmp_path: Path) -> None:
+        src = tmp_path / "missing.parquet"
+
+        with pytest.raises(CalledProcessError):
+            _to_multilayer(src, tmp_path / "output.gdb", multi=True)
